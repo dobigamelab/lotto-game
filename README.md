@@ -6,7 +6,7 @@
 
 ## 플레이
 
-👉 https://sunmingyu0212-maker.github.io/lotto-game/
+👉 https://dobigamelab.github.io/lotto-game/
 
 별도 설치 없이 브라우저에서 바로 즐길 수 있으며, 진행 상황은 브라우저에 저장됩니다.
 

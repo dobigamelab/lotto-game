@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://dobigamelab.github.io/lotto-game/sitemap.xml
