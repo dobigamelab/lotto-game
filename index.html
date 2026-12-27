@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>인생역전 복권방 · 도비게임랩</title>
+<meta name="description" content="명당 기운 충전해서 4종 복권으로 10조원 찍는 가상 시뮬레이션 게임! (도비게임랩)" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="인생역전 복권방 · 도비게임랩" />
+<meta property="og:description" content="동네 즉석복권부터 우주 슈퍼잭팟까지! 편의점 알바에서 은하계 일론 머스크까지 도전해 보세요." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎰</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Do+Hyeon&display=swap" rel="stylesheet" />
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+
+<style>
+/*
+  Design Exploration (own-look.md):
+  1. Emerald-green Korean lottery booth felt counter + 4-ticket rack + thermal paper ticket + coating sleeve
+  2. Convenience-store dot-matrix cash register roll
+  3. Neon coin-pusher arcade cabinet
+
+  Chosen: #1 — Original Korean lottery-booth identity on emerald-green felt (#0c3528 -> #072018).
+  v4 adds 4 distinct lottery ticket tiers (즉석복권 Lv.5, 인생역전 6/45 Lv.10, 메가 연금 Lv.15, 우주 슈퍼잭팟 Lv.20)
+  with separate max levels, fees, jackpots, and unlocks, balanced so winning big on higher tickets dominates
+  job grinding. All 5 utility tabs open strictly inside the exact rectangular game frame.
+*/
+
+:root {
+  --felt: #0c3528;
+  --felt-light: #165440;
+  --felt-deep: #061d16;
+  --frame-bg: rgba(5, 22, 16, 0.86);
+  --frame-line: rgba(246, 196, 83, 0.34);
+  --gold: #f6c453;
+  --gold-bright: #ffe38f;
+  --btn-top: #ffd76a;
+  --btn-bot: #e39a1c;
+  --cream: #fff8e7;
+  --cream-edge: #e7d4ab;
+  --ink: #1a241e;
+  --ink-soft: #4e5d54;
+  --text: #f8f5ec;
+  --muted: #9ebdb0;
+  --c-ok: #2ee68a;
+  --c-hold: #8fa39b;
+  --c-drop: #ff9f43;
+  --c-rip: #ff5b5b;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0; min-height: 100%;
+  background: radial-gradient(circle at 50% 8%, var(--felt-light) 0%, var(--felt) 52%, var(--felt-deep) 100%);
+  color: var(--text);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  overflow-x: hidden; user-select: none; -webkit-user-select: none;
+}
+
+.sparks { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.spark {
+  position: absolute; width: 4px; height: 4px; border-radius: 50%;
+  background: rgba(255, 224, 130, 0.42); box-shadow: 0 0 8px rgba(255, 210, 90, 0.52);
+  animation: drift linear infinite;
+}
+@keyframes drift {
+  0% { transform: translateY(105vh) translateX(0); opacity: 0; }
+  20% { opacity: 0.78; } 85% { opacity: 0.45; }
+  100% { transform: translateY(-10vh) translateX(18px); opacity: 0; }
+}
+
+.app {
+  position: relative; z-index: 1; width: 100%; max-width: 460px; min-height: 100dvh;
+  margin: 0 auto; padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 7px;
+}
+
+.booth-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.booth-title {
+  margin: 0; font-family: "Do Hyeon", Jua, "Pretendard Variable", Pretendard, sans-serif;
+  font-size: 20px; color: var(--gold-bright); letter-spacing: -0.2px; white-space: nowrap;
+}
+.res-pills { display: flex; align-items: center; gap: 6px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px;
+  background: rgba(4, 18, 13, 0.76); border: 1px solid rgba(246, 196, 83, 0.3);
+  font-family: "Barlow Condensed", "Pretendard Variable", Pretendard, monospace; font-size: 14.5px; font-weight: 800; color: var(--gold-bright);
+}
+.pill.sleeve { color: #b8f1ff; border-color: rgba(94, 231, 255, 0.34); }
+
+.tabs {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 4px;
+  border-radius: 13px; background: rgba(4, 18, 13, 0.74); border: 1px solid rgba(246, 196, 83, 0.2);
+}
+.tab-btn {
+  min-height: 35px; border-radius: 9px; border: none; background: transparent;
+  color: #c5ded3; font-family: "Pretendard Variable", Pretendard, sans-serif; font-size: 12px; font-weight: 700;
+  cursor: pointer; padding: 0 2px; white-space: nowrap;
+}
+.tab-btn:active { transform: scale(0.95); }
+.tab-btn.active {
+  background: linear-gradient(180deg, rgba(246, 196, 83, 0.28), rgba(246, 196, 83, 0.14));
+  color: var(--gold-bright); box-shadow: inset 0 0 0 1px rgba(246, 196, 83, 0.5);
+}
+
+/* EXACT Rectangular Game Window */
+.game-frame {
+  flex: 1 1 auto; min-height: 346px; position: relative; border-radius: 20px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(46, 230, 138, 0.11) 0%, rgba(4, 20, 15, 0.85) 76%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.018) 0 1px, transparent 1px 4px);
+  border: 1.5px solid var(--frame-line);
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.38), 0 12px 26px rgba(0, 0, 0, 0.28);
+  overflow: hidden; display: flex; flex-direction: column;
+}
+
+/* 4-Ticket Selector Strip inside game-frame */
+.ticket-rack {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+  padding: 8px 8px 0; z-index: 3;
+}
+.rack-btn {
+  min-height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);
+  background: rgba(4, 18, 13, 0.72); color: #cde2d8; font-family: "Pretendard Variable", Pretendard, sans-serif;
+  font-size: 11px; font-weight: 800; line-height: 1.15; padding: 4px 2px; cursor: pointer;
+}
+.rack-btn small { display: block; font-size: 9.5px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+.rack-btn.active { border-color: var(--gold); background: rgba(246, 196, 83, 0.18); color: var(--gold-bright); }
+.rack-btn.locked { opacity: 0.62; border-style: dashed; }
+
+.ticket-view {
+  flex: 1 1 auto; padding: 8px 13px 11px;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px;
+}
+
+.stage-head { text-align: center; z-index: 2; }
+.seal-badge {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 12px; border-radius: 999px;
+  background: rgba(246, 196, 83, 0.14); border: 1px solid rgba(246, 196, 83, 0.42);
+  font-family: "Do Hyeon", sans-serif; font-size: 15.5px; color: var(--gold-bright);
+}
+.seal-badge.g1 { color: #90e0ff; border-color: rgba(90, 190, 255, 0.5); background: rgba(56, 189, 248, 0.15); }
+.seal-badge.g2 { color: #7dffb8; border-color: rgba(46, 230, 138, 0.5); background: rgba(46, 230, 138, 0.15); }
+.seal-badge.g3 { color: #ffe38f; border-color: rgba(246, 196, 83, 0.65); background: rgba(246, 196, 83, 0.2); }
+.seal-badge.g4 { color: #e8b5ff; border-color: rgba(210, 130, 255, 0.72); background: rgba(168, 85, 247, 0.22); }
+
+.stage-name { margin-top: 5px; font-family: "Do Hyeon", "Pretendard Variable", Pretendard, sans-serif; font-size: 21px; color: #fff; }
+.stage-sub { margin-top: 1px; font-size: 11px; color: var(--muted); font-weight: 600; }
+
+.ticket-wrap {
+  position: relative; width: 100%; display: flex; align-items: center; justify-content: center; padding: 6px 0;
+}
+.aura {
+  position: absolute; width: 210px; height: 155px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(46, 230, 138, 0.26) 0%, transparent 72%);
+  filter: blur(10px); animation: pulse 2.8s ease-in-out infinite;
+}
+.aura.g1 { background: radial-gradient(circle, rgba(56, 189, 248, 0.34) 0%, transparent 72%); }
+.aura.g2 { background: radial-gradient(circle, rgba(46, 230, 138, 0.38) 0%, transparent 72%); }
+.aura.g3 { background: radial-gradient(circle, rgba(246, 196, 83, 0.45) 0%, transparent 72%); }
+.aura.g4 { background: radial-gradient(circle, rgba(192, 110, 255, 0.56) 0%, transparent 72%); }
+@keyframes pulse { 0%, 100% { transform: scale(0.95); opacity: 0.7; } 50% { transform: scale(1.08); opacity: 1; } }
+
+.ticket {
+  position: relative; z-index: 2; width: min(334px, 95%);
+  background: var(--cream); color: var(--ink); border-radius: 14px;
+  padding: 12px 13px 11px;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5), inset 0 0 0 2px var(--cream-edge);
+  animation: floatY 3.4s ease-in-out infinite;
+}
+.ticket::before, .ticket::after {
+  content: ""; position: absolute; top: 50%; width: 14px; height: 14px;
+  border-radius: 50%; background: #08231a; transform: translateY(-50%);
+}
+.ticket::before { left: -7px; } .ticket::after { right: -7px; }
+
+.ticket.t0 { background: linear-gradient(145deg, #f3fff8 0%, #ddf7e8 100%); box-shadow: 0 14px 28px rgba(16, 185, 129, 0.28), inset 0 0 0 2.5px #34d399; }
+.ticket.t1 { background: linear-gradient(145deg, #f5fbff 0%, #e1f2ff 100%); box-shadow: 0 14px 30px rgba(56, 189, 248, 0.34), inset 0 0 0 2.5px #38bdf8; }
+.ticket.t2 { background: linear-gradient(145deg, #fffdf0 0%, #ffebb3 100%); box-shadow: 0 16px 34px rgba(246, 196, 83, 0.48), inset 0 0 0 3px #e5a92a; }
+.ticket.t3 { background: linear-gradient(135deg, #fffbe8 0%, #e5d8ff 45%, #ffd8f4 78%, #fff1b8 100%); box-shadow: 0 18px 42px rgba(168, 85, 247, 0.62), inset 0 0 0 3px #a855f7; }
+
+@keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.ticket.shake { animation: shake 0.35s ease !important; }
+.ticket.pop { animation: pop 0.32s ease !important; }
+.ticket.rip-flash { animation: ripFlash 0.45s ease !important; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px) rotate(-1.5deg); } 55% { transform: translateX(8px) rotate(1.5deg); } }
+@keyframes pop { 0% { transform: scale(1); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes ripFlash { 0% { transform: scale(1); } 30% { transform: scale(0.92) rotate(-3deg); filter: brightness(1.45) saturate(2); } 100% { transform: scale(1); } }
+
+.ticket-top {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; font-weight: 800; color: #5c4b1c;
+  border-bottom: 1.5px dashed rgba(26, 36, 30, 0.22); padding-bottom: 5px; margin-bottom: 8px;
+}
+
+.balls-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 8px; }
+.ball {
+  width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-family: "Barlow Condensed", "Pretendard Variable", Pretendard, sans-serif; font-size: 17px; font-weight: 800; color: #fff;
+  box-shadow: inset 0 -3px 5px rgba(0,0,0,0.28), 0 2px 5px rgba(0,0,0,0.2);
+}
+.ball.c0 { background: #eab308; color: #2b2100; } .ball.c1 { background: #2563eb; }
+.ball.c2 { background: #dc2626; } .ball.c3 { background: #4b5563; } .ball.c4 { background: #16a34a; }
+.ball.rolling { animation: bounce 0.3s ease; }
+@keyframes bounce { 0% { transform: translateY(0); } 50% { transform: translateY(-8px) scale(1.1); } 100% { transform: translateY(0); } }
+
+.ticket-odds-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; text-align: center; }
+.mini-cell { background: rgba(26, 36, 30, 0.06); border-radius: 8px; padding: 5px 2px; }
+.mini-k { font-size: 9.5px; font-weight: 700; color: var(--ink-soft); }
+.mini-v { font-family: "Barlow Condensed", "Pretendard Variable", Pretendard, monospace; font-size: 14.5px; font-weight: 800; color: var(--ink); }
+.mini-cell.jp .mini-v { color: #b45309; }
+
+.stage-msg {
+  z-index: 2; font-size: 12.5px; font-weight: 700; color: #dfeee7;
+  text-align: center; min-height: 19px; line-height: 1.3;
+}
+.stage-msg.good { color: #7dffbe; } .stage-msg.bad { color: #ff9c9c; } .stage-msg.jackpot { color: var(--gold-bright); }
+
+/* Lock overlay when viewing a locked ticket */
+.unlock-btn {
+  margin-top: 4px; min-height: 40px; padding: 0 18px; border: none; border-radius: 10px;
+  background: linear-gradient(180deg, #ffe082, #e5a92a); color: #241700;
+  font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.unlock-btn:disabled { opacity: 0.45; }
+
+/* In-Place Panel inside EXACT .game-frame rectangle */
+.frame-panel {
+  position: absolute; inset: 0; z-index: 15; background: #0a2a20;
+  display: none; flex-direction: column; border-radius: 19px;
+}
+.frame-panel.open { display: flex; }
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 13px 8px; border-bottom: 1px solid rgba(246, 196, 83, 0.2); background: rgba(5, 22, 16, 0.65);
+}
+.panel-title { margin: 0; font-family: "Do Hyeon", "Pretendard Variable", Pretendard, sans-serif; font-size: 18px; color: var(--gold-bright); }
+.panel-close {
+  min-height: 30px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08);
+  color: #fff; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+.panel-body {
+  flex: 1 1 auto; overflow-y: auto; padding: 10px 12px 12px;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.section-lbl { font-size: 11.5px; font-weight: 800; color: var(--gold); margin: 3px 0 1px; }
+.item-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 11px; background: rgba(4, 18, 13, 0.72); border: 1px solid rgba(255,255,255,0.1);
+}
+.item-card.owned { border-color: rgba(46, 230, 138, 0.45); }
+.item-card.current { border-color: var(--gold); background: rgba(246, 196, 83, 0.12); }
+.item-info { min-width: 0; }
+.item-name { font-size: 13px; font-weight: 800; color: #fff; }
+.item-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.25; }
+.buy-btn {
+  flex: 0 0 auto; min-height: 34px; min-width: 78px; border: none; border-radius: 9px;
+  background: linear-gradient(180deg, #ffe082, #e5a92a); color: #241700;
+  font-size: 11.5px; font-weight: 800; padding: 5px 9px; cursor: pointer;
+}
+.buy-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.buy-btn.done { background: rgba(46, 230, 138, 0.18); color: #7dffbe; border: 1px solid rgba(46, 230, 138, 0.4); }
+
+.tbl { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+.tbl th, .tbl td { padding: 5px 2px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.tbl th { color: var(--gold-bright); font-weight: 700; }
+.tbl tr.cur td { background: rgba(246, 196, 83, 0.16); font-weight: 800; color: #fff; }
+
+.history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.history-item { font-size: 11.5px; padding: 6px 8px; border-radius: 8px; background: rgba(4, 18, 13, 0.65); }
+.history-item.win { color: #7dffbe; } .history-item.lose { color: #ff9c9c; } .history-item.jackpot { color: var(--gold-bright); font-weight: 800; }
+.reset-btn {
+  width: 100%; min-height: 38px; border-radius: 10px;
+  border: 1px solid rgba(255, 86, 86, 0.45); background: rgba(84, 24, 24, 0.6);
+  color: #ffd0d0; font-weight: 700; cursor: pointer;
+}
+
+.prob-wrap {
+  background: var(--frame-bg); border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 13px; padding: 8px 10px 7px; display: flex; flex-direction: column; gap: 5px;
+}
+.seg-bar { height: 7px; border-radius: 99px; overflow: hidden; display: flex; background: rgba(255,255,255,0.08); }
+.seg { height: 100%; transition: width 0.25s ease; }
+.seg.s { background: var(--c-ok); } .seg.h { background: var(--c-hold); } .seg.d { background: var(--c-drop); } .seg.b { background: var(--c-rip); }
+.prob-labels { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; font-size: 10.5px; }
+.prob-item .pk { color: var(--muted); font-weight: 600; }
+.prob-item .pv { font-family: "Barlow Condensed", "Pretendard Variable", Pretendard, monospace; font-size: 15px; font-weight: 800; margin-top: 1px; }
+.pv.s { color: var(--c-ok); } .pv.h { color: #cbd9d3; } .pv.d { color: var(--c-drop); } .pv.b { color: var(--c-rip); }
+
+.meta-line { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); padding: 0 2px; }
+.meta-line strong { color: #fff; }
+
+.toggle-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px; border-radius: 13px; background: rgba(11, 48, 54, 0.72);
+  border: 1px solid rgba(94, 231, 255, 0.28); cursor: pointer;
+}
+.toggle-title { font-size: 12.5px; font-weight: 800; color: #d8f8ff; }
+.toggle-sub { font-size: 10.5px; color: #9fc7d1; margin-top: 1px; }
+.switch {
+  flex: 0 0 auto; width: 46px; height: 26px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.18); position: relative; border: none; padding: 0; cursor: pointer;
+}
+.switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  border-radius: 50%; background: #fff; transition: transform 0.2s ease;
+}
+.switch.on { background: #22b8e6; } .switch.on::after { transform: translateX(20px); }
+.switch:disabled { opacity: 0.4; }
+
+.btn-main {
+  width: 100%; min-height: 52px; border: none; border-radius: 14px;
+  background: linear-gradient(180deg, var(--btn-top) 0%, var(--btn-bot) 100%);
+  color: #241600; font-family: "Do Hyeon", Jua, "Pretendard Variable", Pretendard, sans-serif;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  box-shadow: 0 4px 0 #8a5600, 0 10px 22px rgba(0, 0, 0, 0.34);
+}
+.btn-main:active { transform: translateY(2px); box-shadow: 0 2px 0 #8a5600; }
+.btn-main:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-main .m-lbl { font-size: 20px; line-height: 1.05; }
+.btn-main .m-cost { font-family: "Pretendard Variable", Pretendard, sans-serif; font-size: 11px; font-weight: 800; opacity: 0.86; }
+
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.btn-side {
+  min-height: 45px; border-radius: 12px; border: 1px solid rgba(246, 196, 83, 0.28);
+  background: rgba(5, 22, 16, 0.86); color: #f8f5ec; font-family: "Pretendard Variable", Pretendard, sans-serif;
+  font-size: 12.5px; font-weight: 800; cursor: pointer; padding: 5px 8px; line-height: 1.2;
+}
+.btn-side:active { transform: scale(0.97); }
+.btn-side.draw { border-color: rgba(46, 230, 138, 0.45); color: #88ffc4; }
+.btn-side.work { border-color: rgba(246, 196, 83, 0.45); color: var(--gold-bright); }
+.btn-side small { display: block; font-size: 10px; font-weight: 600; color: var(--muted); margin-top: 1px; }
+
+.foot-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center;
+  font-size: 11px; color: var(--muted); padding-top: 2px;
+}
+.foot-stats strong { color: #fff; font-family: "Barlow Condensed", "Pretendard Variable", Pretendard, monospace; font-size: 13.5px; margin-left: 3px; }
+.disclaimer { text-align: center; font-size: 10px; color: rgba(158, 189, 176, 0.72); margin: 0; }
+
+.confetti-layer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 60; }
+.confetti { position: absolute; width: 9px; height: 13px; border-radius: 2px; animation: fall 1.25s ease-in forwards; }
+@keyframes fall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(105vh) rotate(560deg); opacity: 0; } }
+
+/* Easter-Egg Speech Bubble (Max Hall Rank) */
+.egg-overlay {
+  position: absolute; inset: 0; z-index: 30;
+  background: rgba(4, 18, 13, 0.72); backdrop-filter: blur(2px);
+  display: none; align-items: center; justify-content: center; padding: 18px;
+  border-radius: 19px;
+}
+.egg-overlay.open { display: flex; }
+.egg-bubble {
+  position: relative; width: 100%; max-width: 310px;
+  background: linear-gradient(180deg, #fffbe8 0%, #ffe8a3 100%);
+  color: #241700; border-radius: 20px; padding: 18px 18px 15px;
+  border: 2.5px solid #e5a92a;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.55), 0 0 28px rgba(246,196,83,0.45);
+  text-align: center;
+  animation: eggPop 0.36s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+.egg-bubble::after {
+  content: ""; position: absolute; bottom: -13px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 11px solid transparent; border-right: 11px solid transparent;
+  border-top: 13px solid #ffe8a3;
+}
+@keyframes eggPop {
+  0% { transform: scale(0.7) translateY(14px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+.egg-tag {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  background: #241700; color: #ffe38f; font-size: 11px; font-weight: 800;
+  margin-bottom: 8px;
+}
+.egg-line {
+  margin: 0 0 6px; font-family: "Do Hyeon", Jua, "Pretendard Variable", Pretendard, sans-serif;
+  font-size: 20px; line-height: 1.35; color: #1c1300;
+}
+.egg-sub { margin: 0 0 12px; font-size: 11.5px; font-weight: 700; color: #6e4e06; }
+.egg-btn {
+  min-height: 36px; padding: 0 18px; border: none; border-radius: 10px;
+  background: #241700; color: #ffe38f; font-size: 12.5px; font-weight: 800; cursor: pointer;
+}
+
+@media (min-width: 720px) { .app { padding-top: 16px; gap: 9px; } }
+</style>
+</head>
+<body>
+<div class="sparks" id="sparks"></div>
+<div class="confetti-layer" id="confetti"></div>
+
+<main class="app">
+  <header class="booth-header">
+    <h1 class="booth-title">인생역전 복권방</h1>
+    <div class="res-pills">
+      <div class="pill" id="cashPill">30,000원</div>
+      <div class="pill sleeve" id="amuletPill">🧼 10장</div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="메뉴">
+    <button type="button" class="tab-btn" data-tab="shop">🛒 상점</button>
+    <button type="button" class="tab-btn" data-tab="hall">🏆 전당</button>
+    <button type="button" class="tab-btn" data-tab="prob">📊 확률</button>
+    <button type="button" class="tab-btn" data-tab="dex">📒 앨범</button>
+    <button type="button" class="tab-btn" data-tab="stats">📈 스탯</button>
+  </nav>
+
+  <!-- EXACT Rectangular Game Window -->
+  <section class="game-frame" id="gameFrame">
+    <!-- 4 Ticket Rack -->
+    <div class="ticket-rack" id="ticketRack"></div>
+
+    <div class="ticket-view">
+      <div class="stage-head">
+        <div class="seal-badge" id="stageLevel">Lv.0 / 5</div>
+        <div class="stage-name" id="stageName">동네 즉석복권</div>
+        <div class="stage-sub" id="stageSub">최고 Lv.0 · 1등 500만</div>
+      </div>
+
+      <div class="ticket-wrap">
+        <div class="aura" id="aura"></div>
+        <div class="ticket t0" id="ticket">
+          <div class="ticket-top">
+            <span id="ticketTitle">🍀 동네 즉석복권</span>
+            <span id="ticketRankTag">최대 Lv.5</span>
+          </div>
+          <div class="balls-row" id="ballsRow"></div>
+          <div class="ticket-odds-mini">
+            <div class="mini-cell jp"><div class="mini-k" id="k1">1등 500만</div><div class="mini-v" id="mini1">0.20%</div></div>
+            <div class="mini-cell"><div class="mini-k" id="k2">2등 50만</div><div class="mini-v" id="mini2">1.2%</div></div>
+            <div class="mini-cell"><div class="mini-k" id="k3">3등 5만</div><div class="mini-v" id="mini3">5.0%</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-msg" id="stageMsg">명당 기운을 충전해 1등 확률을 높여 보세요!</div>
+      <button type="button" class="unlock-btn" id="unlockBtn" style="display:none;">해금하기</button>
+    </div>
+
+    <!-- In-Place Sub-View Panel (fits EXACTLY inside .game-frame) -->
+    <div class="frame-panel" id="framePanel" role="dialog" aria-modal="false">
+      <div class="panel-head">
+        <h2 class="panel-title" id="panelTitle">상점</h2>
+        <button type="button" class="panel-close" id="panelClose">닫기</button>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </div>
+
+    <!-- Secret Max-Rank Easter Egg Speech Bubble -->
+    <div class="egg-overlay" id="eggOverlay" role="dialog" aria-modal="true">
+      <div class="egg-bubble">
+        <div class="egg-tag">👑 히든 엔딩 · 은하계 일론 머스크</div>
+        <p class="egg-line">“하 편의점 알바생에서<br>여기까지 오는데 오래도 걸렸군..”</p>
+        <p class="egg-sub" id="eggSub">10조원 달성 · 이제 진짜 화성으로 갑니다 🚀</p>
+        <button type="button" class="egg-btn" id="eggClose">멋지게 닫기</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="prob-wrap" aria-label="충전 확률">
+    <div class="seg-bar">
+      <div class="seg s" id="segS"></div>
+      <div class="seg h" id="segH"></div>
+      <div class="seg d" id="segD"></div>
+      <div class="seg b" id="segB"></div>
+    </div>
+    <div class="prob-labels">
+      <div class="prob-item"><div class="pk">상승↑</div><div class="pv s" id="pvS">92%</div></div>
+      <div class="prob-item"><div class="pk">유지</div><div class="pv h" id="pvH">8%</div></div>
+      <div class="prob-item"><div class="pk">하락↓</div><div class="pv d" id="pvD">0%</div></div>
+      <div class="prob-item"><div class="pk">찢어짐</div><div class="pv b" id="pvB">0%</div></div>
+    </div>
+  </section>
+
+  <div class="meta-line">
+    <span>당첨 확률 <strong id="metaWin">40.0%</strong> · <strong id="metaTitle">알바생</strong></span>
+    <span id="metaNext">다음 → Lv.1</span>
+  </div>
+
+  <div class="toggle-card" id="toggleCard">
+    <div>
+      <div class="toggle-title">🧼 투명 코팅 슬리브 씌우기</div>
+      <div class="toggle-sub" id="toggleSub">찢어짐 방어 시 1장 사용 · 보유 10장</div>
+    </div>
+    <button type="button" class="switch" id="protectSwitch" aria-label="코팅 슬리브 토글"></button>
+  </div>
+
+  <button type="button" class="btn-main" id="enhanceBtn">
+    <span class="m-lbl" id="enhanceLbl">✨ 명당 기운 충전</span>
+    <span class="m-cost" id="enhanceCost">수수료 1,000원</span>
+  </button>
+
+  <div class="btn-row">
+    <button type="button" class="btn-side draw" id="drawBtn">
+      🎰 번호 추첨하기
+      <small id="drawSub">1등 500만 도전</small>
+    </button>
+    <button type="button" class="btn-side work" id="workBtn">
+      <span id="workName">🏪 편의점 알바</span>
+      <small id="workSub">+1만 벌기</small>
+    </button>
+  </div>
+
+  <div class="foot-stats">
+    <span>충전<strong id="stTry">0</strong></span>
+    <span>성공<strong id="stOk">0</strong></span>
+    <span>찢어짐<strong id="stBreak">0</strong></span>
+    <span>최고자산<strong id="stPeak">3만</strong></span>
+  </div>
+
+  <p class="disclaimer">가상 머니 시뮬레이션 · 실제 복권 및 금전 거래와 무관</p>
+</main>
+
+<script>
+(function () {
+  const SLEEVE_PRICE = 15000;
+
+  // 4 Distinct Lottery Tickets with different max levels, fees, jackpots & unlock costs
+  const TICKETS = [
+    {
+      id: 0, short: "즉석복권", name: "동네 즉석복권", emoji: "🟢", gradeClass: "g2", cardClass: "t0",
+      maxLv: 5, unlockCost: 0, baseFee: 1000, feeMult: 1.55,
+      prizes: [
+        { rank: 1, name: "1등 대박", amount: 5000000 },
+        { rank: 2, name: "2등 행운", amount: 500000 },
+        { rank: 3, name: "3등 용돈", amount: 50000 },
+        { rank: 4, name: "4등 간식", amount: 10000 },
+        { rank: 5, name: "5등 본전", amount: 2000 }
+      ],
+      baseOdds: [0.35, 1.5, 6, 15, 28],
+      maxOdds:  [18, 28, 26, 18, 10],
+      sleeveBase: 1
+    },
+    {
+      id: 1, short: "6/45", name: "인생역전 6/45", emoji: "🔵", gradeClass: "g1", cardClass: "t1",
+      maxLv: 10, unlockCost: 150000, baseFee: 5000, feeMult: 1.48,
+      prizes: [
+        { rank: 1, name: "1등 대박", amount: 2000000000 },
+        { rank: 2, name: "2등 역전", amount: 50000000 },
+        { rank: 3, name: "3등 보너스", amount: 1500000 },
+        { rank: 4, name: "4등 치킨", amount: 50000 },
+        { rank: 5, name: "5등 수호", amount: 5000 }
+      ],
+      baseOdds: [0.05, 0.30, 2.0, 10, 25],
+      maxOdds:  [12, 22, 28, 22, 16],
+      sleeveBase: 2
+    },
+    {
+      id: 2, short: "메가연금", name: "메가 연금복권", emoji: "🟡", gradeClass: "g3", cardClass: "t2",
+      maxLv: 15, unlockCost: 10000000, baseFee: 50000, feeMult: 1.38,
+      prizes: [
+        { rank: 1, name: "1등 연금", amount: 15000000000 },
+        { rank: 2, name: "2등 빌딩", amount: 1000000000 },
+        { rank: 3, name: "3등 신차", amount: 100000000 },
+        { rank: 4, name: "4등 월세", amount: 1000000 },
+        { rank: 5, name: "5등 식비", amount: 100000 }
+      ],
+      baseOdds: [0.03, 0.20, 1.5, 8, 22],
+      maxOdds:  [10, 20, 28, 24, 18],
+      sleeveBase: 3
+    },
+    {
+      id: 3, short: "슈퍼잭팟", name: "우주 슈퍼잭팟", emoji: "🟣", gradeClass: "g4", cardClass: "t3",
+      maxLv: 20, unlockCost: 300000000, baseFee: 500000, feeMult: 1.30,
+      prizes: [
+        { rank: 1, name: "1등 우주", amount: 300000000000 },
+        { rank: 2, name: "2등 재벌", amount: 15000000000 },
+        { rank: 3, name: "3등 타워", amount: 500000000 },
+        { rank: 4, name: "4등 현금", amount: 5000000 },
+        { rank: 5, name: "5등 칩", amount: 500000 }
+      ],
+      baseOdds: [0.02, 0.12, 1.0, 6, 18],
+      maxOdds:  [8, 18, 26, 26, 22],
+      sleeveBase: 5
+    }
+  ];
+
+  // Rebalanced job payouts so lottery jackpots stay the star of earning!
+  const JOBS = [
+    { id: 0, name: "편의점 알바",        icon: "🏪", pay: 10000,     price: 0,           item: "기본 근무복" },
+    { id: 1, name: "택배 상하차",        icon: "📦", pay: 30000,     price: 100000,      item: "프로 작업 장갑" },
+    { id: 2, name: "배달 라이더",        icon: "🛵", pay: 80000,     price: 600000,      item: "중고 오토바이" },
+    { id: 3, name: "스마트스토어 셀러",  icon: "💻", pay: 250000,    price: 3000000,     item: "자동 발주 툴" },
+    { id: 4, name: "동네 카페 사장",     icon: "☕", pay: 800000,    price: 20000000,    item: "에스프레소 머신" },
+    { id: 5, name: "AI 자동화 대표",     icon: "🤖", pay: 3000000,   price: 150000000,   item: "24시간 봇 서버" },
+    { id: 6, name: "역세권 건물주",      icon: "🏢", pay: 15000000,  price: 1500000000,  item: "꼬마빌딩 등기부" },
+    { id: 7, name: "우주 사업 회장님",   icon: "🚀", pay: 80000000,  price: 20000000000, item: "민간 로켓 지분" }
+  ];
+
+  const CHARMS = [
+    { id: "piggy",    name: "빨간 돼지 저금통", desc: "기운 충전 상승 확률 +3%", price: 250000 },
+    { id: "vip_pass", name: "명당 주차 패스",   desc: "충전 수수료 영구 -10%",   price: 1500000 },
+    { id: "golden",   name: "황금 사인펜",      desc: "1·2등 추첨 확률 +0.5%",   price: 8000000 }
+  ];
+
+  const HALL_LADDER = [
+    { min: 10000000000000, title: "은하계 일론 머스크",     badge: "👑 1위",  note: "10조원 돌파 · 화성 전세 계약" },
+    { min: 3000000000000,  title: "대한민국 원탑 대재벌",   badge: "🪐 2위",  note: "3조원 돌파 · 시총 1위 감성" },
+    { min: 500000000000,   title: "초대형 그룹 회장님",     badge: "💎 3위",  note: "5,000억 돌파" },
+    { min: 100000000000,   title: "여의도 큰손 오너",       badge: "🏛️ 4위",  note: "1,000억 자산가" },
+    { min: 20000000000,    title: "강남 랜드마크 건물주",   badge: "🏢 5위",  note: "200억 돌파" },
+    { min: 5000000000,     title: "한강뷰 펜트하우스 주인", badge: "🏙️ 6위",  note: "50억 달성" },
+    { min: 1000000000,     title: "인생역전 1차 졸업자",   badge: "🔑 7위",  note: "10억 돌파" },
+    { min: 100000000,      title: "억대 시드 설계자",       badge: "💰 8위",  note: "1억 돌파" },
+    { min: 10000000,       title: "월세 탈출 생존자",       badge: "🌱 9위",  note: "1,000만원 달성" },
+    { min: 0,              title: "편의점 야간 알바생",     badge: "🪙 10위", note: "인생역전 시작" }
+  ];
+
+  const K = {
+    cash: "lotto_cash", peakCash: "lotto_peak_cash",
+    curTicket: "lotto_cur_ticket", unlockedTickets: "lotto_unlocked_tickets",
+    levels: "lotto_ticket_levels", maxLevels: "lotto_ticket_max_levels",
+    protect: "lotto_protect", useProtect: "lotto_use_protect",
+    bigWins: "lotto_big_wins", breaks: "lotto_breaks", bestPrize: "lotto_best_prize",
+    history: "lotto_history", muted: "lotto_muted", nums: "lotto_nums",
+    jobTier: "lotto_job_tier", charms: "lotto_charms",
+    attempts: "lotto_attempts", successes: "lotto_successes", worked: "lotto_worked",
+    eggShown: "lotto_egg_shown"
+  };
+
+  function readNum(k, fb) { try { const v = localStorage.getItem(k); if (v === null || v === "") return fb; const n = Number(v); return Number.isFinite(n) ? n : fb; } catch (e) { return fb; } }
+  function readStr(k, fb) { try { const v = localStorage.getItem(k); return v === null ? fb : v; } catch (e) { return fb; } }
+  function readJson(k, fb) { try { const v = JSON.parse(readStr(k, "null")); return v === null ? fb : v; } catch (e) { return fb; } }
+  function save(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+  function genNumbers() {
+    const s = new Set(); while (s.size < 6) s.add(1 + Math.floor(Math.random() * 45));
+    return Array.from(s).sort((a, b) => a - b);
+  }
+
+  let cash = readNum(K.cash, 30000);
+  let peakCash = readNum(K.peakCash, cash);
+  let curTicket = Math.min(3, Math.max(0, readNum(K.curTicket, 0)));
+  let unlocked = readJson(K.unlockedTickets, [true, false, false, false]);
+  let levels = readJson(K.levels, [0, 0, 0, 0]);
+  let maxLevels = readJson(K.maxLevels, [0, 0, 0, 0]);
+  let protect = readNum(K.protect, 10);
+  let useProtect = readStr(K.useProtect, "0") === "1";
+  let bigWins = readNum(K.bigWins, 0);
+  let breaks = readNum(K.breaks, 0);
+  let bestPrize = readNum(K.bestPrize, 0);
+  let muted = readStr(K.muted, "0") === "1";
+  let jobTier = Math.min(JOBS.length - 1, Math.max(0, readNum(K.jobTier, 0)));
+  let charms = readJson(K.charms, {});
+  let attempts = readNum(K.attempts, 0);
+  let successes = readNum(K.successes, 0);
+  let worked = readNum(K.worked, 0);
+  let eggShown = readStr(K.eggShown, "0") === "1";
+  let history = readJson(K.history, []);
+  let nums = readJson(K.nums, null) || genNumbers();
+
+  let busy = false;
+  let activeTab = null;
+  let resetArmed = false;
+  let resetTimer = null;
+
+  // Sparkles
+  const sp = document.getElementById("sparks");
+  for (let i = 0; i < 14; i++) {
+    const d = document.createElement("div"); d.className = "spark";
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.animationDuration = (7 + Math.random() * 9) + "s";
+    d.style.animationDelay = (-Math.random() * 12) + "s";
+    sp.appendChild(d);
+  }
+
+  let audioCtx = null;
+  function getCtx() {
+    if (muted) return null;
+    if (typeof window.AudioContext === "undefined" && typeof window.webkitAudioContext === "undefined") return null;
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; audioCtx = new AC(); }
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function tone(freq, dur, type = "triangle", delay = 0, vol = 0.08) {
+    const ctx = getCtx(); if (!ctx) return;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(ctx.currentTime + delay); osc.stop(ctx.currentTime + delay + dur + 0.02);
+  }
+  const sfx = {
+    ok: () => { tone(523, 0.08, "triangle", 0, 0.09); tone(659, 0.08, "triangle", 0.06, 0.09); tone(784, 0.14, "triangle", 0.12, 0.1); },
+    hold: () => { tone(330, 0.1, "sine", 0, 0.07); tone(330, 0.1, "sine", 0.11, 0.06); },
+    fail: () => { tone(250, 0.12, "sawtooth", 0, 0.07); tone(160, 0.22, "sawtooth", 0.1, 0.08); },
+    win: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, "triangle", i * 0.07, 0.09)); },
+    jackpot: () => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.25, "triangle", i * 0.08, 0.12)); }
+  };
+
+  function confettiBurst(count = 34) {
+    const layer = document.getElementById("confetti");
+    const colors = ["#ffe28a", "#2ee68a", "#5ee7ff", "#ff6b6b", "#ffffff", "#f59e0b"];
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement("div"); el.className = "confetti";
+      el.style.left = Math.random() * 100 + "vw";
+      el.style.background = colors[i % colors.length];
+      el.style.animationDelay = (Math.random() * 0.22) + "s";
+      el.style.animationDuration = (0.9 + Math.random() * 0.65) + "s";
+      layer.appendChild(el); setTimeout(() => el.remove(), 1800);
+    }
+  }
+
+  const fmt = (n) => Math.floor(n).toLocaleString("ko-KR");
+  function fmtShort(n) {
+    if (n >= 1000000000000) return (n / 1000000000000).toFixed(1).replace(/\.0$/, "") + "조";
+    if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, "") + "억";
+    if (n >= 10000) return Math.floor(n / 10000).toLocaleString("ko-KR") + "만";
+    return fmt(n);
+  }
+  const fmtPct = (n) => (n < 1 ? n.toFixed(2) : (Number.isInteger(n) ? String(n) : n.toFixed(1))) + "%";
+
+  function showEasterEgg() {
+    document.getElementById("eggSub").textContent = "최고 자산 " + fmtShort(peakCash) + "원 · 이제 진짜 화성으로 갑니다 🚀";
+    document.getElementById("eggOverlay").classList.add("open");
+    sfx.jackpot();
+    confettiBurst(90);
+  }
+  document.getElementById("eggClose").addEventListener("click", () => {
+    document.getElementById("eggOverlay").classList.remove("open");
+  });
+
+  function addCash(delta) {
+    cash = Math.max(0, cash + delta); save(K.cash, cash);
+    if (cash > peakCash) {
+      peakCash = cash; save(K.peakCash, peakCash);
+      if (!eggShown && peakCash >= HALL_LADDER[0].min) {
+        eggShown = true; save(K.eggShown, "1");
+        setTimeout(showEasterEgg, 220);
+      }
+    }
+  }
+  function addLog(text, kind) {
+    history.unshift({ text, kind, t: Date.now() });
+    if (history.length > 25) history = history.slice(0, 25);
+    save(K.history, JSON.stringify(history));
+  }
+  function getHallRank(amount) {
+    for (let i = 0; i < HALL_LADDER.length; i++) if (amount >= HALL_LADDER[i].min) return HALL_LADDER[i];
+    return HALL_LADDER[HALL_LADDER.length - 1];
+  }
+
+  // Dynamic smooth stats per ticket type and level!
+  function getStats(tId, lv) {
+    const t = TICKETS[tId];
+    const ratio = t.maxLv > 0 ? lv / t.maxLv : 0;
+    const rawCost = Math.round(t.baseFee * Math.pow(t.feeMult, lv) / 100) * 100;
+    const cost = charms.vip_pass ? Math.max(500, Math.round(rawCost * 0.9)) : rawCost;
+
+    const baseS = Math.round(92 - ratio * 74); // 92% down to ~18%
+    const s = Math.min(98, baseS + (charms.piggy ? 3 : 0));
+    const remain = Math.max(0, 100 - s);
+    const d = ratio < 0.2 ? 0 : Math.round(remain * (0.28 + ratio * 0.14));
+    const b = ratio < 0.25 ? 0 : Math.round(remain * (0.14 + ratio * 0.34));
+    const h = Math.max(0, remain - d - b);
+    const sleeves = Math.max(1, t.sleeveBase + Math.floor(lv / 4));
+    return { cost, s, h, d, b, sleeves };
+  }
+
+  function getOdds(tId, lv) {
+    const t = TICKETS[tId];
+    const r = t.maxLv > 0 ? Math.pow(lv / t.maxLv, 1.55) : 0;
+    const out = t.baseOdds.map((bo, i) => bo + (t.maxOdds[i] - bo) * r);
+    if (charms.golden) { out[0] = Math.min(80, out[0] + 0.5); out[1] = Math.min(40, out[1] + 0.5); }
+    return out;
+  }
+
+  function setMsg(text, cls = "") {
+    const el = document.getElementById("stageMsg");
+    el.textContent = text; el.className = "stage-msg" + (cls ? " " + cls : "");
+  }
+  function triggerAnim(cls) {
+    const t = document.getElementById("ticket");
+    t.classList.remove("shake", "pop", "rip-flash"); void t.offsetWidth; t.classList.add(cls);
+  }
+  function ballColorClass(n) {
+    if (n <= 10) return "c0"; if (n <= 20) return "c1"; if (n <= 30) return "c2"; if (n <= 40) return "c3"; return "c4";
+  }
+
+  function renderRack() {
+    const rack = document.getElementById("ticketRack");
+    rack.innerHTML = "";
+    TICKETS.forEach((t, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "rack-btn" + (i === curTicket ? " active" : "") + (!unlocked[i] ? " locked" : "");
+      btn.innerHTML = (unlocked[i] ? t.emoji : "🔒") + " " + t.short + "<small>" + (unlocked[i] ? ("Lv." + levels[i] + "/" + t.maxLv) : fmtShort(t.unlockCost)) + "</small>";
+      btn.addEventListener("click", () => {
+        curTicket = i; save(K.curTicket, curTicket);
+        if (activeTab === "prob") renderPanel();
+        render();
+      });
+      rack.appendChild(btn);
+    });
+  }
+
+  function render() {
+    document.getElementById("cashPill").textContent = fmtShort(cash) + "원";
+    document.getElementById("amuletPill").textContent = "🧼 " + fmt(protect) + "장";
+    renderRack();
+
+    const t = TICKETS[curTicket];
+    const lv = levels[curTicket];
+    const isOpen = !!unlocked[curTicket];
+
+    const lvEl = document.getElementById("stageLevel");
+    lvEl.textContent = isOpen ? ("Lv." + lv + " / " + t.maxLv) : ("🔒 잠김");
+    lvEl.className = "seal-badge " + t.gradeClass;
+    document.getElementById("stageName").textContent = t.name;
+    document.getElementById("stageSub").textContent = isOpen
+      ? ("최고 Lv." + maxLevels[curTicket] + " · 1등 " + fmtShort(t.prizes[0].amount) + "원")
+      : ("해금 비용 " + fmtShort(t.unlockCost) + "원 · 1등 " + fmtShort(t.prizes[0].amount) + "원");
+    document.getElementById("ticketTitle").textContent = t.emoji + " " + t.name;
+    document.getElementById("ticketRankTag").textContent = "최대 Lv." + t.maxLv;
+    document.getElementById("aura").className = "aura " + t.gradeClass;
+    document.getElementById("ticket").className = "ticket " + t.cardClass;
+
+    const br = document.getElementById("ballsRow"); br.innerHTML = "";
+    nums.forEach((n) => {
+      const d = document.createElement("div"); d.className = "ball " + ballColorClass(n); d.textContent = n; br.appendChild(d);
+    });
+
+    const [p1, p2, p3, p4, p5] = getOdds(curTicket, lv);
+    document.getElementById("k1").textContent = "1등 " + fmtShort(t.prizes[0].amount);
+    document.getElementById("k2").textContent = "2등 " + fmtShort(t.prizes[1].amount);
+    document.getElementById("k3").textContent = "3등 " + fmtShort(t.prizes[2].amount);
+    document.getElementById("mini1").textContent = fmtPct(p1);
+    document.getElementById("mini2").textContent = fmtPct(p2);
+    document.getElementById("mini3").textContent = fmtPct(p3);
+    document.getElementById("metaWin").textContent = Math.min(100, p1 + p2 + p3 + p4 + p5).toFixed(1) + "%";
+    document.getElementById("metaTitle").textContent = getHallRank(peakCash).title;
+
+    const unlockBtn = document.getElementById("unlockBtn");
+    const enhanceBtn = document.getElementById("enhanceBtn");
+    const drawBtn = document.getElementById("drawBtn");
+
+    if (!isOpen) {
+      unlockBtn.style.display = "inline-flex";
+      unlockBtn.style.alignItems = "center";
+      unlockBtn.textContent = "🔓 " + t.name + " 해금 (" + fmtShort(t.unlockCost) + "원)";
+      unlockBtn.disabled = cash < t.unlockCost;
+      enhanceBtn.disabled = true;
+      drawBtn.disabled = true;
+      document.getElementById("enhanceLbl").textContent = "🔒 먼저 복권을 해금하세요";
+      document.getElementById("enhanceCost").textContent = "필요 자산 " + fmtShort(t.unlockCost) + "원";
+      document.getElementById("drawSub").textContent = "잠김";
+      document.getElementById("metaNext").textContent = "해금 대기";
+      document.getElementById("segS").style.width = "0%"; document.getElementById("segH").style.width = "100%";
+      document.getElementById("segD").style.width = "0%"; document.getElementById("segB").style.width = "0%";
+      document.getElementById("pvS").textContent = "-"; document.getElementById("pvH").textContent = "-";
+      document.getElementById("pvD").textContent = "-"; document.getElementById("pvB").textContent = "-";
+    } else {
+      unlockBtn.style.display = "none";
+      drawBtn.disabled = busy;
+      document.getElementById("drawSub").textContent = "1등 " + fmtShort(t.prizes[0].amount) + " 도전";
+
+      if (lv >= t.maxLv) {
+        document.getElementById("segS").style.width = "100%"; document.getElementById("segH").style.width = "0%";
+        document.getElementById("segD").style.width = "0%"; document.getElementById("segB").style.width = "0%";
+        document.getElementById("pvS").textContent = "MAX"; document.getElementById("pvH").textContent = "-";
+        document.getElementById("pvD").textContent = "-"; document.getElementById("pvB").textContent = "-";
+        document.getElementById("metaNext").textContent = "최고 단계 달성!";
+        document.getElementById("enhanceLbl").textContent = "🏆 최고 기운 완성";
+        document.getElementById("enhanceCost").textContent = "이제 추첨해서 " + fmtShort(t.prizes[0].amount) + " 노리세요!";
+        document.getElementById("toggleSub").textContent = "보유 " + fmt(protect) + "장";
+        enhanceBtn.disabled = true;
+      } else {
+        const st = getStats(curTicket, lv);
+        const shielded = useProtect && protect >= st.sleeves;
+        document.getElementById("segS").style.width = st.s + "%";
+        document.getElementById("segH").style.width = st.h + "%";
+        document.getElementById("segD").style.width = st.d + "%";
+        document.getElementById("segB").style.width = st.b + "%";
+        document.getElementById("pvS").textContent = st.s + "%";
+        document.getElementById("pvH").textContent = st.h + "%";
+        document.getElementById("pvD").textContent = st.d + "%";
+        document.getElementById("pvB").textContent = shielded && st.b > 0 ? "코팅" : st.b + "%";
+        document.getElementById("metaNext").textContent = "다음 → Lv." + (lv + 1);
+        document.getElementById("enhanceLbl").textContent = "✨ 명당 기운 충전";
+        document.getElementById("enhanceCost").textContent = "수수료 " + fmt(st.cost) + "원";
+        document.getElementById("toggleSub").textContent = "찢어짐 방어 시 " + st.sleeves + "장 사용 · 보유 " + fmt(protect) + "장";
+        enhanceBtn.disabled = busy || cash < st.cost;
+      }
+    }
+
+    const sw = document.getElementById("protectSwitch");
+    const need = isOpen && lv < t.maxLv ? getStats(curTicket, lv).sleeves : 1;
+    sw.className = "switch" + (useProtect && protect >= need ? " on" : "");
+    sw.disabled = protect <= 0;
+
+    const job = JOBS[jobTier];
+    document.getElementById("workName").textContent = job.icon + " " + job.name;
+    document.getElementById("workSub").textContent = "+" + fmtShort(job.pay) + "원 벌기";
+
+    document.getElementById("stTry").textContent = attempts;
+    document.getElementById("stOk").textContent = successes;
+    document.getElementById("stBreak").textContent = breaks;
+    document.getElementById("stPeak").textContent = fmtShort(peakCash);
+  }
+
+  document.getElementById("unlockBtn").addEventListener("click", () => {
+    const t = TICKETS[curTicket];
+    if (unlocked[curTicket] || cash < t.unlockCost) return;
+    addCash(-t.unlockCost);
+    unlocked[curTicket] = true;
+    save(K.unlockedTickets, JSON.stringify(unlocked));
+    sfx.win(); confettiBurst(36);
+    setMsg(t.emoji + " " + t.name + " 해금 완료! 이제 더 큰 판이 열렸어요!", "good");
+    addLog(t.name + " 해금 (-" + fmtShort(t.unlockCost) + "원)", "win");
+    render();
+  });
+
+  function rollBallsAnim() {
+    nums = genNumbers(); save(K.nums, JSON.stringify(nums));
+    document.querySelectorAll(".ball").forEach((b, i) => {
+      b.classList.remove("rolling");
+      setTimeout(() => { b.className = "ball " + ballColorClass(nums[i]) + " rolling"; b.textContent = nums[i]; }, i * 40);
+    });
+  }
+
+  document.getElementById("toggleCard").addEventListener("click", () => {
+    if (protect <= 0) { setMsg("코팅 슬리브가 없어요! 상점에서 구매해 주세요.", "bad"); return; }
+    useProtect = !useProtect; save(K.useProtect, useProtect ? "1" : "0"); render();
+  });
+
+  document.getElementById("enhanceBtn").addEventListener("click", () => {
+    const t = TICKETS[curTicket];
+    if (busy || !unlocked[curTicket] || levels[curTicket] >= t.maxLv) return;
+    if (activeTab) closePanel();
+    const lv = levels[curTicket];
+    const st = getStats(curTicket, lv);
+    if (cash < st.cost) { setMsg("돈이 부족해요! 일하러 가거나 추첨해서 시드를 모아 보세요.", "bad"); return; }
+
+    busy = true; addCash(-st.cost); attempts += 1; save(K.attempts, attempts);
+    const r = Math.random() * 100;
+    if (r < st.s) {
+      levels[curTicket] += 1; successes += 1; save(K.successes, successes);
+      if (levels[curTicket] > maxLevels[curTicket]) { maxLevels[curTicket] = levels[curTicket]; save(K.maxLevels, JSON.stringify(maxLevels)); }
+      save(K.levels, JSON.stringify(levels));
+      sfx.ok(); triggerAnim("pop");
+      if (levels[curTicket] >= t.maxLv) confettiBurst(40);
+      setMsg("기운 상승! " + t.short + " Lv." + levels[curTicket] + " 달성!", "good");
+      addLog(t.short + " Lv." + levels[curTicket] + " 상승", "win");
+    } else if (r < st.s + st.h) {
+      sfx.hold(); triggerAnim("shake");
+      setMsg("유지! 아슬아슬하게 Lv." + lv + " 지켜냈어요.", "");
+    } else if (r < st.s + st.h + st.d) {
+      levels[curTicket] = Math.max(0, lv - 1); save(K.levels, JSON.stringify(levels));
+      sfx.fail(); triggerAnim("shake");
+      setMsg("기운 빠짐! Lv." + lv + " → Lv." + levels[curTicket], "bad");
+      addLog(t.short + " Lv." + lv + "→" + levels[curTicket] + " 하락", "lose");
+    } else {
+      if (useProtect && protect >= st.sleeves) {
+        protect -= st.sleeves; save(K.protect, protect);
+        if (protect === 0) { useProtect = false; save(K.useProtect, "0"); }
+        sfx.hold(); triggerAnim("shake");
+        setMsg("코팅 슬리브 방어! -" + st.sleeves + "장 소모하고 Lv." + lv + " 지킴!", "good");
+        addLog(t.short + " Lv." + lv + " 슬리브 방어", "win");
+      } else {
+        breaks += 1; save(K.breaks, breaks);
+        levels[curTicket] = 0; save(K.levels, JSON.stringify(levels));
+        nums = genNumbers(); save(K.nums, JSON.stringify(nums));
+        sfx.fail(); triggerAnim("rip-flash");
+        setMsg("찢어짐! " + t.short + " Lv." + lv + " 용지가 찢어져 Lv.0으로 복귀했어요.", "bad");
+        addLog(t.short + " Lv." + lv + " 찢어짐", "lose");
+      }
+    }
+    busy = false; render();
+  });
+
+  document.getElementById("drawBtn").addEventListener("click", () => {
+    const t = TICKETS[curTicket];
+    if (busy || !unlocked[curTicket]) return;
+    if (activeTab) closePanel();
+    busy = true;
+    const prevLv = levels[curTicket];
+    const [p1, p2, p3, p4, p5] = getOdds(curTicket, prevLv);
+    rollBallsAnim();
+    setTimeout(() => {
+      const r = Math.random() * 100;
+      let hit = null;
+      if (r < p1) hit = t.prizes[0];
+      else if (r < p1 + p2) hit = t.prizes[1];
+      else if (r < p1 + p2 + p3) hit = t.prizes[2];
+      else if (r < p1 + p2 + p3 + p4) hit = t.prizes[3];
+      else if (r < p1 + p2 + p3 + p4 + p5) hit = t.prizes[4];
+
+      if (hit) {
+        addCash(hit.amount);
+        if (hit.amount > bestPrize) { bestPrize = hit.amount; save(K.bestPrize, bestPrize); }
+        if (hit.rank <= 2) {
+          bigWins += 1; save(K.bigWins, bigWins);
+          protect += hit.rank === 1 ? 10 : 3; save(K.protect, protect);
+          sfx.jackpot(); confettiBurst(hit.rank === 1 ? 85 : 48); triggerAnim("pop");
+          setMsg("🎉 " + t.short + " Lv." + prevLv + " " + hit.name + "! +" + fmtShort(hit.amount) + "원 수령!", "jackpot");
+          addLog(t.short + " " + hit.name + " (+" + fmtShort(hit.amount) + "원)", "jackpot");
+        } else {
+          sfx.win(); triggerAnim("pop");
+          setMsg(t.short + " Lv." + prevLv + " " + hit.name + "! +" + fmtShort(hit.amount) + "원 당첨!", "good");
+          addLog(t.short + " " + hit.name + " (+" + fmtShort(hit.amount) + "원)", "win");
+        }
+      } else {
+        sfx.fail(); triggerAnim("shake");
+        setMsg(t.short + " Lv." + prevLv + " 결과: 꽝! 다음 장에 도전하세요!", "bad");
+        addLog(t.short + " Lv." + prevLv + " 꽝", "lose");
+      }
+      levels[curTicket] = 0; save(K.levels, JSON.stringify(levels));
+      nums = genNumbers(); save(K.nums, JSON.stringify(nums));
+      busy = false; render();
+    }, 330);
+  });
+
+  document.getElementById("workBtn").addEventListener("click", () => {
+    const job = JOBS[jobTier];
+    addCash(job.pay); worked += 1; save(K.worked, worked);
+    sfx.ok(); if (activeTab) closePanel();
+    setMsg(job.icon + " " + job.name + " 완료! +" + fmt(job.pay) + "원 입금!", "good");
+    render();
+  });
+
+  // In-Place Sub-View Panel
+  const framePanel = document.getElementById("framePanel");
+  const panelTitle = document.getElementById("panelTitle");
+  const panelBody = document.getElementById("panelBody");
+  function openPanel(tab) {
+    if (activeTab === tab) { closePanel(); return; }
+    activeTab = tab;
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    renderPanel(); framePanel.classList.add("open");
+  }
+  function closePanel() {
+    activeTab = null;
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    framePanel.classList.remove("open");
+  }
+  document.querySelectorAll(".tab-btn").forEach((b) => b.addEventListener("click", () => openPanel(b.dataset.tab)));
+  document.getElementById("panelClose").addEventListener("click", closePanel);
+
+  function renderPanel() {
+    panelBody.innerHTML = "";
+    if (activeTab === "shop") renderShop();
+    else if (activeTab === "hall") renderHall();
+    else if (activeTab === "prob") renderProb();
+    else if (activeTab === "dex") renderDex();
+    else if (activeTab === "stats") renderStats();
+  }
+
+  function renderShop() {
+    panelTitle.textContent = "🛒 직업 승급 · 복권방 상점";
+    const l1 = document.createElement("div"); l1.className = "section-lbl";
+    l1.textContent = "투명 코팅 슬리브 (보유 " + fmt(protect) + "장)"; panelBody.appendChild(l1);
+    [{ qty: 1, price: SLEEVE_PRICE, label: "슬리브 1장" }, { qty: 10, price: SLEEVE_PRICE * 9, label: "슬리브 10장 (10% 할인)" }].forEach((pack) => {
+      const card = document.createElement("div"); card.className = "item-card";
+      card.innerHTML = '<div class="item-info"><div class="item-name">🧼 ' + pack.label + '</div><div class="item-desc">복권 찢어짐 방어 소모품</div></div>';
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "buy-btn";
+      btn.textContent = fmtShort(pack.price) + "원"; btn.disabled = cash < pack.price;
+      btn.addEventListener("click", () => {
+        if (cash < pack.price) return;
+        addCash(-pack.price); protect += pack.qty; save(K.protect, protect);
+        sfx.ok(); addLog("슬리브 " + pack.qty + "장 구매", ""); render(); renderPanel();
+      });
+      card.appendChild(btn); panelBody.appendChild(card);
+    });
+
+    const l2 = document.createElement("div"); l2.className = "section-lbl";
+    l2.textContent = "직업 · 일당 승급 (복권 보조 시드용)"; panelBody.appendChild(l2);
+    JOBS.forEach((j, idx) => {
+      const owned = idx <= jobTier, isNext = idx === jobTier + 1;
+      const card = document.createElement("div"); card.className = "item-card" + (owned ? " owned" : (isNext ? " current" : ""));
+      card.innerHTML = '<div class="item-info"><div class="item-name">' + j.icon + ' ' + j.name + '</div><div class="item-desc">' + j.item + ' · 일당 <strong>+' + fmtShort(j.pay) + '원</strong></div></div>';
+      const btn = document.createElement("button"); btn.type = "button";
+      if (owned) { btn.className = "buy-btn done"; btn.textContent = idx === jobTier ? "현재 직업" : "보유"; btn.disabled = true; }
+      else {
+        btn.className = "buy-btn"; btn.textContent = fmtShort(j.price) + "원"; btn.disabled = !isNext || cash < j.price;
+        btn.addEventListener("click", () => {
+          if (!isNext || cash < j.price) return;
+          addCash(-j.price); jobTier = idx; save(K.jobTier, jobTier);
+          sfx.win(); confettiBurst(24); addLog(j.icon + " " + j.name + " 승급!", "win"); render(); renderPanel();
+        });
+      }
+      card.appendChild(btn); panelBody.appendChild(card);
+    });
+
+    const l3 = document.createElement("div"); l3.className = "section-lbl";
+    l3.textContent = "복권방 행운 소품 (영구 효과)"; panelBody.appendChild(l3);
+    CHARMS.forEach((ch) => {
+      const owned = !!charms[ch.id];
+      const card = document.createElement("div"); card.className = "item-card" + (owned ? " owned" : "");
+      card.innerHTML = '<div class="item-info"><div class="item-name">✨ ' + ch.name + '</div><div class="item-desc">' + ch.desc + '</div></div>';
+      const btn = document.createElement("button"); btn.type = "button";
+      if (owned) { btn.className = "buy-btn done"; btn.textContent = "적용 중"; btn.disabled = true; }
+      else {
+        btn.className = "buy-btn"; btn.textContent = fmtShort(ch.price) + "원"; btn.disabled = cash < ch.price;
+        btn.addEventListener("click", () => {
+          if (cash < ch.price) return;
+          addCash(-ch.price); charms[ch.id] = true; save(K.charms, JSON.stringify(charms));
+          sfx.win(); addLog("행운 소품: " + ch.name, "win"); render(); renderPanel();
+        });
+      }
+      card.appendChild(btn); panelBody.appendChild(card);
+    });
+  }
+
+  function renderHall() {
+    panelTitle.textContent = "🏆 명예의 전당";
+    const myRank = getHallRank(peakCash);
+    const s = document.createElement("div"); s.className = "item-card current";
+    s.innerHTML = '<div class="item-info"><div class="item-name">현재 서열: ' + myRank.badge + ' ' + myRank.title + '</div><div class="item-desc">최고 자산 ' + fmt(peakCash) + '원 · 최고 당첨 ' + fmtShort(bestPrize) + '원</div></div>';
+    panelBody.appendChild(s);
+
+    HALL_LADDER.forEach((row, idx) => {
+      const reached = peakCash >= row.min, isMe = row.title === myRank.title;
+      const card = document.createElement("div"); card.className = "item-card" + (isMe ? " current" : (reached ? " owned" : ""));
+      card.innerHTML =
+        '<div class="item-info"><div class="item-name">' + row.badge + ' · ' + row.title + '</div><div class="item-desc">' + row.note + ' (' + fmtShort(row.min) + '원+)</div></div>' +
+        '<div style="font-size:11px;font-weight:800;color:' + (reached ? '#7dffbe' : '#7f9c90') + '">' + (isMe ? '내 위치' : (reached ? '달성' : '잠금')) + '</div>';
+      if (idx === 0 && reached) {
+        card.style.cursor = "pointer";
+        card.title = "눌러서 히든 엔딩 다시 보기";
+        card.addEventListener("click", showEasterEgg);
+      }
+      panelBody.appendChild(card);
+    });
+  }
+
+  function renderProb() {
+    const t = TICKETS[curTicket];
+    panelTitle.textContent = "📊 " + t.short + " 확률표 (Lv." + t.maxLv + ")";
+    const tbl = document.createElement("table"); tbl.className = "tbl";
+    tbl.innerHTML = "<thead><tr><th>단계</th><th>상승</th><th>하락</th><th>찢어짐</th><th>1등</th><th>수수료</th></tr></thead>";
+    const tb = document.createElement("tbody");
+    for (let lv = 0; lv < t.maxLv; lv++) {
+      const st = getStats(curTicket, lv), po = getOdds(curTicket, lv);
+      const tr = document.createElement("tr"); if (lv === levels[curTicket]) tr.className = "cur";
+      tr.innerHTML = "<td>" + lv + "→" + (lv + 1) + "</td><td>" + st.s + "%</td><td>" + st.d + "%</td><td>" + st.b + "%</td><td>" + fmtPct(po[0]) + "</td><td>" + fmtShort(st.cost) + "</td>";
+      tb.appendChild(tr);
+    }
+    tbl.appendChild(tb); panelBody.appendChild(tbl);
+  }
+
+  function renderDex() {
+    panelTitle.textContent = "📒 복권 티켓 앨범";
+    TICKETS.forEach((t, i) => {
+      const card = document.createElement("div");
+      card.className = "item-card" + (unlocked[i] ? " owned" : "");
+      card.innerHTML =
+        '<div class="item-info"><div class="item-name">' + t.emoji + ' ' + t.name + ' (최대 Lv.' + t.maxLv + ')</div>' +
+        '<div class="item-desc">1등 ' + fmtShort(t.prizes[0].amount) + '원 · 2등 ' + fmtShort(t.prizes[1].amount) + '원 · 최고 기록 Lv.' + maxLevels[i] + '</div></div>' +
+        '<div style="font-size:11px;font-weight:800;color:' + (unlocked[i] ? '#7dffbe' : '#7f9c90') + '">' + (unlocked[i] ? '수집중' : fmtShort(t.unlockCost)) + '</div>';
+      panelBody.appendChild(card);
+    });
+  }
+
+  function renderStats() {
+    panelTitle.textContent = "📈 내 스탯 · 설정";
+    [
+      ["총 기운 충전", attempts + "회"],
+      ["충전 성공", successes + "회 (" + (attempts ? Math.round((successes / attempts) * 100) : 0) + "%)"],
+      ["용지 찢어짐", breaks + "회"],
+      ["1·2등 대박", bigWins + "회"],
+      ["총 일한 횟수", worked + "회"],
+      ["최고 자산", fmt(peakCash) + "원"],
+      ["최고 당첨금", fmt(bestPrize) + "원"]
+    ].forEach(([k, v]) => {
+      const c = document.createElement("div"); c.className = "item-card";
+      c.innerHTML = '<div class="item-name" style="font-size:12.5px">' + k + '</div><div style="font-weight:800;color:var(--gold-bright);font-size:13px">' + v + '</div>';
+      panelBody.appendChild(c);
+    });
+
+    const snd = document.createElement("button"); snd.type = "button"; snd.className = "btn-side"; snd.style.width = "100%";
+    snd.textContent = muted ? "🔇 효과음 꺼짐 (눌러서 켜기)" : "🔊 효과음 켜짐 (눌러서 끄기)";
+    snd.addEventListener("click", () => { muted = !muted; save(K.muted, muted ? "1" : "0"); renderStats(); });
+    panelBody.appendChild(snd);
+
+    const hl = document.createElement("div"); hl.className = "section-lbl"; hl.textContent = "최근 기록"; panelBody.appendChild(hl);
+    const ul = document.createElement("ul"); ul.className = "history-list";
+    if (history.length === 0) ul.innerHTML = '<li class="history-item">아직 기록이 없어요.</li>';
+    else history.slice(0, 12).forEach((it) => {
+      const li = document.createElement("li"); li.className = "history-item " + (it.kind || ""); li.textContent = it.text; ul.appendChild(li);
+    });
+    panelBody.appendChild(ul);
+
+    const rb = document.createElement("button"); rb.type = "button"; rb.className = "reset-btn";
+    rb.textContent = resetArmed ? "진짜 초기화할까요? (한 번 더)" : "처음부터 초기화";
+    rb.addEventListener("click", () => {
+      if (!resetArmed) {
+        resetArmed = true; renderPanel(); clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { resetArmed = false; if (activeTab === "stats") renderPanel(); }, 3500);
+        return;
+      }
+      clearTimeout(resetTimer); resetArmed = false;
+      cash = 30000; peakCash = 30000; curTicket = 0; unlocked = [true, false, false, false];
+      levels = [0, 0, 0, 0]; maxLevels = [0, 0, 0, 0]; protect = 10; useProtect = false;
+      bigWins = 0; breaks = 0; bestPrize = 0; jobTier = 0; charms = {};
+      attempts = 0; successes = 0; worked = 0; eggShown = false; history = []; nums = genNumbers();
+      save(K.cash, cash); save(K.peakCash, peakCash); save(K.curTicket, 0);
+      save(K.unlockedTickets, JSON.stringify(unlocked)); save(K.levels, JSON.stringify(levels));
+      save(K.maxLevels, JSON.stringify(maxLevels)); save(K.protect, protect); save(K.useProtect, "0");
+      save(K.bigWins, 0); save(K.breaks, 0); save(K.bestPrize, 0); save(K.jobTier, 0);
+      save(K.charms, "{}"); save(K.attempts, 0); save(K.successes, 0); save(K.worked, 0);
+      save(K.eggShown, "0");
+      save(K.history, "[]"); save(K.nums, JSON.stringify(nums));
+      setMsg("초기화 완료! 동네 즉석복권부터 다시 시작해요!", ""); render(); closePanel();
+    });
+    panelBody.appendChild(rb);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
