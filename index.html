@@ -1055,7 +1055,11 @@ html, body {
     panelTitle.textContent = "🛒 직업 승급 · 복권방 상점";
     const l1 = document.createElement("div"); l1.className = "section-lbl";
     l1.textContent = "투명 코팅 슬리브 (보유 " + fmt(protect) + "장)"; panelBody.appendChild(l1);
-    [{ qty: 1, price: SLEEVE_PRICE, label: "슬리브 1장" }, { qty: 10, price: SLEEVE_PRICE * 9, label: "슬리브 10장 (10% 할인)" }].forEach((pack) => {
+    [
+      { qty: 1, price: SLEEVE_PRICE, label: "슬리브 1장" },
+      { qty: 10, price: SLEEVE_PRICE * 9, label: "슬리브 10장 (10% 할인)" },
+      { qty: 100, price: SLEEVE_PRICE * 80, label: "슬리브 100장 (20% 할인)" }
+    ].forEach((pack) => {
       const card = document.createElement("div"); card.className = "item-card";
       card.innerHTML = '<div class="item-info"><div class="item-name">🧼 ' + pack.label + '</div><div class="item-desc">복권 찢어짐 방어 소모품</div></div>';
       const btn = document.createElement("button"); btn.type = "button"; btn.className = "buy-btn";
